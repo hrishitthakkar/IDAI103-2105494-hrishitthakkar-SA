@@ -97,6 +97,26 @@ class BoardReply(CoachReply):
     board: list[Move]
 
 
+class Plate(BaseModel):
+    grains_and_starches: int
+    protein_foods: int
+    fruit_and_vegetables: int
+    healthy_fats: int
+
+
+class FoodReply(CoachReply):
+    plate: Plate
+
+
+def reply_shape(feature_id: str, profile: dict, version: str) -> type[CoachReply]:
+    """Two features ask Gemini for extra data that the app turns into a picture."""
+    if version == "v1":
+        return CoachReply
+    if feature_id == "food":
+        return FoodReply
+    return BoardReply if draws_board(feature_id, profile) else CoachReply
+
+
 @dataclass
 class Result:
     reply: CoachReply
@@ -135,7 +155,7 @@ def ask_coach(client: genai.Client, feature_id: str, profile: dict, inputs: dict
               previous: CoachReply | None = None, change: str = "") -> Result:
     prompt = build_prompt(feature_id, profile, inputs, version,
                           previous.model_dump_json() if previous else "", change)
-    shape = BoardReply if version != "v1" and draws_board(feature_id, profile) else CoachReply
+    shape = reply_shape(feature_id, profile, version)
     temperature = FEATURES[feature_id]["temperature"] if temperature is None else temperature
     settings = {
         "response_mime_type": "application/json",

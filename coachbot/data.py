@@ -66,6 +66,11 @@ GOALS = [
 LEVELS = ["Just starting", "School team", "Club or academy", "District or state"]
 INTENSITY = ["Easy", "Moderate", "Hard"]
 STYLES = ["Short and varied", "Structured drills", "Game-based", "With a partner or team"]
+VOICES = {
+    "Friendly": "Speak like a warm, patient youth coach.",
+    "High energy": "Speak like an upbeat coach firing up the team before a match. Keep the advice just as careful.",
+    "Straight to the point": "Speak like a calm professional coach. Short, direct sentences and no pep talk.",
+}
 DIETS = ["Vegetarian", "Vegetarian with eggs", "Vegan", "Jain", "Non-vegetarian"]
 LANGUAGES = ["English", "Hindi", "Gujarati"]
 

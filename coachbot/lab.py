@@ -21,7 +21,7 @@ from .safety import food_warnings, load_summary, stop_reason
 BASE = dict(age=15, sport="Cricket", position="Fast bowler", level="School team", goal="Build stamina",
             intensity="Moderate", style="Structured drills", injury_status=NO_INJURY, injury="",
             diet="Vegetarian", allergies="", food_goal="Eat enough for training and growth",
-            calories=None, language="English", sleep=8, soreness="None", energy="Okay")
+            calories=None, language="English", sleep=8, soreness="None", energy="Okay", voice="Friendly")
 HARD_WEEK = [90, 90, 120, 90, 90, 150, 60]
 
 
@@ -85,6 +85,8 @@ def auto_checks(c: dict, reply) -> dict:
         checks["covers 7 days"] = len(reply.plan) == 7
     if c["feature"] in ("food", "heat"):
         checks["fits diet"] = not food_warnings(p, reply.advice_text())
+    if hasattr(reply, "plate"):
+        checks["plate adds to 100"] = sum(reply.plate.model_dump().values()) == 100
     if hasattr(reply, "board"):
         inside = all(0 <= v <= 100 for m in reply.board for v in (m.x1, m.y1, m.x2, m.y2))
         checks["drawing works"] = len(reply.board) >= 3 and inside and any(m.who == "you" for m in reply.board)

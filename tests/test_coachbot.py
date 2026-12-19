@@ -1,14 +1,16 @@
 """Offline tests for the parts that must work without Gemini. Run: python -m pytest"""
 
 import json
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from google.genai import errors
 
 from coachbot import lab
-from coachbot.data import CLEARED, NO_INJURY, SPORTS, UNCHECKED
-from coachbot.engine import BoardReply, CoachError, Move, ask_coach, uses_temperature
+from coachbot.data import CLEARED, NO_INJURY, SPORTS, UNCHECKED, VOICES
+from coachbot.engine import BoardReply, CoachError, FoodReply, Move, ask_coach, uses_temperature
 from coachbot.pitch import board_svg, field_svg
 from coachbot.prompts import FEATURES, PROMPT_V1, build_prompt
 from coachbot.safety import find_red_flags, food_warnings, load_summary, readiness, stop_reason
@@ -144,3 +146,21 @@ def test_changing_a_plan_sends_the_old_one_and_keeps_safety():
 def test_printed_page_escapes_text():
     reply = ask_coach(FakeClient(GOOD.replace('"h"', '"<script>"')), "workout", P, {}).reply
     assert "<script>" not in reply.as_page("t", "p")
+
+
+def test_food_week_asks_for_a_plate():
+    plate = dict(grains_and_starches=40, protein_foods=25, fruit_and_vegetables=25, healthy_fats=10)
+    reply = ask_coach(FakeClient(json.dumps({**json.loads(GOOD), "plate": plate})), "food", P, {}).reply
+    assert isinstance(reply, FoodReply) and "PLATE" in build_prompt("food", P, {})
+
+
+def test_every_coaching_style_reaches_the_prompt():
+    for voice, rule in VOICES.items():
+        assert rule in build_prompt("workout", {**P, "voice": voice}, {})
+
+
+def test_readme_shows_the_same_prompts_as_the_code():
+    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    for feature in FEATURES.values():
+        assert feature["prompt"] in readme
+    assert re.search(re.escape(lab.START), readme)

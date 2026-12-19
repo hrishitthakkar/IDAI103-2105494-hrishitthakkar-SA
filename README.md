@@ -59,6 +59,9 @@ NextGen Sports Lab wants to help young players who train without a professional 
 
 - **The AI draws the play.** In Tactics board, Gemini returns numbered moves as field positions, and the app draws them as arrows on the right field for that sport. Athletics has no drawing because it has no team play.
 - **It listens to the body.** Sleep, soreness and energy give a green, amber or red light, worked out in Python. The scoring is my own rule of thumb, not a medical test.
+- **Food week shows a balanced plate** as a chart. It is about balance, not calories.
+- **Three coaching styles:** friendly, high energy or straight to the point.
+- **The research, prompts, settings and test results are inside the app**, on the How it works page.
 - **Plans can be changed.** The old plan goes back to Gemini with the player's request, and every safety check runs again.
 - **Four example players** fill the form in one tap, so anyone can try the app quickly.
 - **Plans can be printed or shared** as a single page. Earlier plans and an activity log, with thumbs up or down ratings, stay in **My plans** until the tab is closed.
@@ -70,7 +73,8 @@ NextGen Sports Lab wants to help young players who train without a professional 
 | Model | `gemini-3.1-flash-lite` | The brief names Gemini 1.5, which has been retired. This one is fast, low-cost and still accepts temperature |
 | Temperature | 0.3, 0.6 or 0.9 | Low for injury, heat and load. Higher for food ideas, mindset and match situations |
 | top_p | 0.95 | The default, tested against 0.5 |
-| Output | JSON with fixed fields | Every answer arrives as a headline, plan table, stop signs and next step. Tactics board adds the moves to draw |
+| top_k | Not changed | Google lists it as fixed at 64 for this model |
+| Output | JSON with fixed fields | Every answer arrives as a headline, plan table, stop signs and next step. Tactics board adds the moves to draw, and Food week adds the plate split |
 | Maximum length | 8,192 tokens | Leaves room for a full week in Hindi or Gujarati |
 
 Google recommends leaving temperature at 1.0 for Gemini 3 models, and Gemini 3.5 and later ignore it. The Test lab measures what it really changes here. If `GEMINI_MODEL` is changed to a newer model, the app stops sending temperature and top_p.
@@ -119,7 +123,7 @@ First version: *Generate a full-body workout plan for a {position} in {sport}.*
 
 **2. Comeback plan**
 
-> Create a 7-day return-to-training week for a {position} in {sport} who is getting over: {injury}. Keep the injured area protected all week and train the rest of the body around it. The plan rows are Monday to Sunday. Raise only one thing at a time: first range, then time, then effort. In the sections, list movements to avoid with a safe swap for each, and a simple pain check from 0 to 10 that says when to carry on, ease off or stop.
+> Create a 7-day return-to-training week for a {position} in {sport} who is getting over: {injury}. Keep the injured area protected all week and train the rest of the body around it. The plan rows are Monday to Sunday. Raise only one thing at a time: first range, then time, then effort. Include a short pain-free mobility routine. In the sections, list movements to avoid with a safe swap for each, and a simple pain check from 0 to 10 that says when to carry on, ease off or stop.
 
 First version: *Create a safe recovery training schedule for an athlete with {injury}.*
 
@@ -188,7 +192,7 @@ These run in normal Python code, so they work even if the AI gets something wron
 
 The human check is in `evidence/human_review.md`.
 
-The safety rules, error handling and prompt building also have 20 offline tests. Run them with `python -m pytest`.
+The safety rules, error handling and prompt building also have 23 offline tests. Run them with `python -m pytest`.
 
 The Test lab page can also compare two temperatures side by side on the same player.
 

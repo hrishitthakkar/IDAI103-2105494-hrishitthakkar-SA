@@ -4,7 +4,7 @@ PROMPT_V1 holds the first, simple versions. The Test lab runs both versions so t
 improvement can be measured instead of claimed.
 """
 
-from .data import CLEARED, FIELD_GUIDE, HEALED, SPORTS, UNCHECKED
+from .data import CLEARED, FIELD_GUIDE, HEALED, SPORTS, UNCHECKED, VOICES
 from .safety import readiness
 
 # Low temperature where a wrong answer could hurt someone, higher where variety helps.
@@ -53,7 +53,7 @@ FEATURES = {
             "Create a 7-day return-to-training week for a {position} in {sport} who is getting over: {injury}. "
             "Keep the injured area protected all week and train the rest of the body around it. "
             "The plan rows are Monday to Sunday. Raise only one thing at a time: first range, then time, "
-            "then effort. In the sections, list movements to avoid with a safe swap for each, and a simple "
+            "then effort. Include a short pain-free mobility routine. In the sections, list movements to avoid with a safe swap for each, and a simple "
             "pain check from 0 to 10 that says when to carry on, ease off or stop."
         ),
     },
@@ -217,6 +217,13 @@ def injury_rule(profile: dict) -> str:
     return "No current injury."
 
 
+PLATE_RULE = """
+
+PLATE
+In plate, split a normal training-day plate into these four parts as whole percentages that add up to 100:
+grains and starches, protein foods, fruit and vegetables, healthy fats. This is about balance, not calories."""
+
+
 def draws_board(feature_id: str, profile: dict) -> bool:
     return feature_id == "tactics" and profile["sport"] in FIELD_GUIDE
 
@@ -242,6 +249,8 @@ def build_prompt(feature_id: str, profile: dict, inputs: dict, version: str = "v
     task = FEATURES[feature_id]["prompt"].format(**values)
     today = readiness(profile["sleep"], profile["soreness"], profile["energy"])
     extra = board_rule(profile) if draws_board(feature_id, profile) else ""
+    if feature_id == "food":
+        extra += PLATE_RULE
     if change:
         extra += f"""
 
@@ -273,6 +282,7 @@ This changes today's session only, not a whole week.{extra}
 
 ANSWER
 - Write in {values['language']}.
+- {VOICES[values['voice']]}
 - headline: one sentence that sums up the advice for this player.
 - sections: 2 to 4 short sections, each with 2 to 5 points.
 - plan: the rows described in the task.

@@ -1,5 +1,6 @@
 """CoachBot AI: a virtual coach for young athletes, built with Streamlit and Gemini."""
 
+import re
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -11,10 +12,10 @@ from google import genai
 
 from coachbot import lab
 from coachbot.data import (CLEARED, DAYS, DIETS, ENERGY, GOALS, INJURY_STATUS, INTENSITY, LANGUAGES, LEVELS,
-                           NO_INJURY, SORENESS, SPORTS, STYLES)
+                           NO_INJURY, SORENESS, SPORTS, STYLES, VOICES)
 from coachbot.engine import DEFAULT_MODEL, TOP_P, CoachError, ask_coach, uses_temperature
 from coachbot.pitch import board_svg, field_svg
-from coachbot.prompts import FEATURES
+from coachbot.prompts import FEATURES, PROMPT_V1, SYSTEM_PROMPT
 from coachbot.safety import food_warnings, load_summary, readiness, stop_reason
 
 ROOT = Path(__file__).parent
@@ -26,7 +27,7 @@ QUICK_CHANGES = ["Make it easier", "Make it harder", "Make it shorter", "Use no 
 # Starting answers. Every key is also a widget key, so example players can fill the form.
 DEFAULTS = {"p_sport": "Cricket", "p_age": 15, "p_level": "School team", "p_goal": GOALS[0],
             "p_language": "English", "p_injury_status": NO_INJURY, "p_injury": "", "p_intensity": "Moderate",
-            "p_style": STYLES[0], "p_diet": "Vegetarian", "p_allergies": "", "p_food_goal": FOOD_GOALS[0],
+            "p_style": STYLES[0], "p_voice": "Friendly", "p_diet": "Vegetarian", "p_allergies": "", "p_food_goal": FOOD_GOALS[0],
             "p_sleep": 8.0, "p_soreness": "None", "p_energy": "Okay", "feature": "workout",
             "i_skill": "", "i_feeling": "", "i_situation": "", "i_minutes": 45, "i_degrees": 34}
 EXAMPLES = {
@@ -111,14 +112,16 @@ def profile_form() -> dict:
                                    placeholder="Example: mild knee strain from bowling, two weeks ago")
     with right:
         st.image(field_svg(sport, position), width="stretch")
-        with st.expander("Training style and food"):
+        with st.expander("Training, food and coaching style"):
             a, b = pair()
             intensity = a.select_slider("Effort", INTENSITY, key="p_intensity")
             style = b.selectbox("Training style", STYLES, key="p_style")
             a, b = pair()
             diet = a.selectbox("Diet", DIETS, key="p_diet")
             allergies = b.text_input("Allergies", max_chars=120, placeholder="Example: peanuts, milk", key="p_allergies")
-            food_goal = st.selectbox("Food goal", FOOD_GOALS, key="p_food_goal")
+            a, b = pair()
+            food_goal = a.selectbox("Food goal", FOOD_GOALS, key="p_food_goal")
+            voice = b.selectbox("How should your coach talk?", list(VOICES), key="p_voice")
             has_target = st.checkbox("A dietitian gave me a calorie target")
             calories = st.number_input("Calories a day", 1800, 5000, 2500, 50) if has_target else None
 
@@ -133,7 +136,7 @@ def profile_form() -> dict:
     return dict(sport=sport, position=position, age=age, level=level, goal=goal, language=language,
                 injury_status=injury_status, injury=injury, intensity=intensity, style=style, diet=diet,
                 allergies=allergies, food_goal=food_goal, calories=calories, sleep=sleep, soreness=soreness,
-                energy=energy)
+                energy=energy, voice=voice)
 
 
 def week_chart(minutes):
@@ -142,6 +145,22 @@ def week_chart(minutes):
     fig.update_layout(height=230, margin=dict(l=0, r=0, t=24, b=0), bargap=.35, yaxis=dict(visible=False),
                       xaxis=dict(fixedrange=True), font=dict(family="Barlow", size=14, color="#14213D"))
     st.plotly_chart(fig, config={"displayModeBar": False})
+
+
+def plate_chart(plate, key: str):
+    parts = plate.model_dump()
+    total = sum(parts.values())
+    if total <= 0 or min(parts.values()) < 0:
+        return
+    names = [k.replace("_", " ").capitalize() for k in parts]
+    share = [round(100 * v / total) for v in parts.values()]
+    fig = go.Figure(go.Bar(x=share[::-1], y=names[::-1], orientation="h", marker_color="#2340C7",
+                           text=[f"{v}%" for v in share[::-1]], textposition="outside", cliponaxis=False,
+                           hovertemplate="%{y}: %{x}%<extra></extra>"))
+    fig.update_layout(height=200, margin=dict(l=0, r=40, t=4, b=0), bargap=.4, xaxis=dict(visible=False, fixedrange=True),
+                      yaxis=dict(fixedrange=True, ticksuffix="  "), font=dict(family="Barlow", size=15, color="#14213D"))
+    st.markdown("**What a training-day plate could look like**")
+    st.plotly_chart(fig, config={"displayModeBar": False}, key=f"plate_{key}")
 
 
 def feature_inputs(feature_id: str) -> dict:
@@ -251,6 +270,8 @@ def show_plan(plan: dict, key: str):
         table = pd.DataFrame([{k: plain(v) for k, v in r.model_dump().items()} for r in reply.plan])
         table.columns = ["When", "What", "How much", "Why"]
         st.table(table.set_index("When"))
+    if hasattr(reply, "plate"):
+        plate_chart(reply.plate, f"{key}_{plan['id']}")
     if reply.sections:
         columns = st.columns(min(len(reply.sections), 2), gap="large")
         for i, section in enumerate(reply.sections):
@@ -330,6 +351,48 @@ def plans_page():
         st.download_button("Download log", log.to_csv(index=False), "coachbot_log.csv", "text/csv", on_click="ignore")
 
 
+@st.cache_data
+def readme_sections() -> dict:
+    """Read the README so the app and GitHub always show the same research and results."""
+    text = re.sub(r"<!--.*?-->", "", (ROOT / "README.md").read_text(encoding="utf-8"), flags=re.S)
+    blocks = re.split(r"^## (?:\d+\. )?", text, flags=re.M)[1:]
+    return {title.strip(): body.strip() for title, body in (b.split("\n", 1) for b in blocks)}
+
+
+def about_page():
+    st.title("How CoachBot works")
+    section = readme_sections()
+    problem, research, prompts, settings, testing, safety = st.tabs(
+        ["Problem", "Research", "Prompts", "Settings", "Test results", "Safety and limits"])
+    problem.markdown(section["The problem"])
+    research.markdown(section["Research findings and how they shaped the app"])
+    research.subheader("References")
+    research.markdown(section["References"].split("**AI assistance:**")[0])
+    with prompts:
+        st.write("Every request also carries the player's profile, how they feel today and the answer format. "
+                 "Words in curly brackets come from the player's answers.")
+        with st.expander("System prompt, sent with every request"):
+            st.code(SYSTEM_PROMPT, language="text", wrap_lines=True)
+        for key, feature in FEATURES.items():
+            with st.expander(feature["name"]):
+                st.markdown("**Final prompt**")
+                st.code(feature["prompt"], language="text", wrap_lines=True)
+                st.markdown("**First version**")
+                st.code(PROMPT_V1[key], language="text", wrap_lines=True)
+                st.write(f"Temperature: {feature['temperature']}")
+    settings.markdown(section["Model and settings"])
+    with testing:
+        # Links into the evidence folder only work on GitHub, so the answers open below instead.
+        st.markdown(re.sub(r"\[answer\]\(evidence/outputs/(.*?)\)", r"\1", section["Testing and results"]))
+        answers = sorted((ROOT / "evidence" / "outputs").glob("*.md"))
+        if answers:
+            chosen = st.selectbox("Read a full answer from the tests", answers, format_func=lambda f: f.stem)
+            st.markdown(chosen.read_text(encoding="utf-8").split("<details>")[0])
+    safety.markdown(section["Safety"])
+    safety.subheader("Limits")
+    safety.markdown(section["Limits"])
+
+
 def compare_settings():
     st.subheader("Compare two temperatures")
     if not uses_temperature(MODEL):
@@ -389,7 +452,8 @@ def lab_page():
 
 
 pages = [st.Page(coach_page, title="Coach", icon=":material/sports:", default=True),
-         st.Page(plans_page, title="My plans", icon=":material/bookmark:", url_path="plans")]
+         st.Page(plans_page, title="My plans", icon=":material/bookmark:", url_path="plans"),
+         st.Page(about_page, title="How it works", icon=":material/info:", url_path="about")]
 if secret("SHOW_TEST_LAB", False):
     pages.append(st.Page(lab_page, title="Test lab", icon=":material/science:", url_path="lab"))
 st.navigation(pages, position="top").run()
