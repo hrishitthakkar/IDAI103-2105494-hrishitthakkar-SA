@@ -69,7 +69,7 @@ def get_client(key: str) -> genai.Client:
     return genai.Client(api_key=key)
 
 
-API_KEY = secret("GEMINI_API_KEY")
+API_KEY = str(secret("GEMINI_API_KEY", "")).strip()
 MODEL = secret("GEMINI_MODEL", DEFAULT_MODEL)
 state = st.session_state
 for name, value in {"plans": [], "log": [], "asked": 0, **DEFAULTS}.items():
@@ -77,6 +77,17 @@ for name, value in {"plans": [], "log": [], "asked": 0, **DEFAULTS}.items():
 for name in list(state):  # keep form answers when the player visits another page
     if name.startswith(("p_", "i_", "position_", "load_")) or name == "feature":
         state[name] = state[name]
+
+
+def key_problem() -> str:
+    """Say exactly what is wrong with the key, without ever showing it."""
+    if not API_KEY:
+        return "CoachBot is not connected to Gemini yet. Add GEMINI_API_KEY in the app's secrets."
+    if API_KEY.startswith("paste-"):
+        return "The example text is still in place of the Gemini key. Put the real key in the app's secrets."
+    if " " in API_KEY or len(API_KEY) < 20:
+        return "The Gemini key looks incomplete. Copy the whole key into the app's secrets again."
+    return ""
 
 
 def use_example(name: str):
@@ -206,8 +217,8 @@ def make_plan(feature_id: str, profile: dict, inputs: dict, old: dict | None = N
             state.current = None
         st.error(reason, icon=":material/front_hand:")
         return
-    if not API_KEY:
-        st.error("CoachBot is not connected to Gemini yet. Add GEMINI_API_KEY in the app's secrets.")
+    if key_problem():
+        st.error(key_problem())
         return
     if state.asked >= PLANS_PER_VISIT:
         st.warning(f"You have made {PLANS_PER_VISIT} plans in this visit. Your saved ones are in My plans.")
@@ -422,8 +433,8 @@ def compare_settings():
 
 def lab_page():
     st.title("Test lab")
-    if not API_KEY:
-        st.error("Add GEMINI_API_KEY in the app's secrets first.")
+    if key_problem():
+        st.error(key_problem())
         return
     st.subheader("Run every test")
     runs = lab.planned_runs(MODEL)
@@ -432,8 +443,11 @@ def lab_page():
              "Keep this tab open.")
     if st.button("Run all tests", type="primary"):
         bar = st.progress(0.0, "Starting")
-        state.lab = lab.run_all(get_client(API_KEY), MODEL, lambda n, total, label: bar.progress(
-            (n - 1) / total, f"{n} of {total}: {label}"))
+        try:
+            state.lab = lab.run_all(get_client(API_KEY), MODEL, lambda n, total, label: bar.progress(
+                (n - 1) / total, f"{n} of {total}: {label}"))
+        except CoachError as error:
+            st.error(str(error))
         bar.empty()
     if "lab" in state:
         table, outputs = state.lab

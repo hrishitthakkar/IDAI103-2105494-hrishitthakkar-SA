@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 from .data import CLEARED, DAYS, HEALED, NO_INJURY, UNCHECKED
-from .engine import CoachError, ask_coach, uses_temperature
+from .engine import CoachError, SetupError, ask_coach, uses_temperature
 from .prompts import FEATURES
 from .safety import food_warnings, load_summary, stop_reason
 
@@ -129,6 +129,8 @@ def run_all(client, model: str, on_step=lambda done, total, label: None, pause: 
         options = {k: run[k] for k in ("version", "temperature", "top_p") if k in run}
         try:
             res = ask_coach(client, c["feature"], c["profile"], c["inputs"], model=model, waits=waits, **options)
+        except SetupError:
+            raise  # no point running the other tests with a key or model that does not work
         except CoachError as error:
             rows.append({**row, "result": "ERROR", "checks": str(error)})
             continue

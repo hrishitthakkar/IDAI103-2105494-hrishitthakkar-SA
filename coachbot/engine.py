@@ -128,6 +128,10 @@ class CoachError(Exception):
     """An error with a message that is safe and useful to show to the player."""
 
 
+class SetupError(CoachError):
+    """The key or model is wrong, so every other request would fail too."""
+
+
 def uses_temperature(model: str) -> bool:
     """Gemini 3.5 and later ignore temperature and top_p, so we do not send them."""
     match = re.search(r"gemini-(\d+)(?:\.(\d+))?", model)
@@ -180,7 +184,8 @@ def ask_coach(client: genai.Client, feature_id: str, profile: dict, inputs: dict
             problem = _explain(error)
             if error.code == 429 or (error.code or 0) >= 500:
                 continue
-            raise CoachError(problem) from error
+            setup = error.code in (401, 403, 404) or "api key" in str(error).lower()
+            raise (SetupError if setup else CoachError)(problem) from error
         except Exception as error:  # no internet, timeouts
             problem = "Could not reach Gemini. Check the internet connection and try again."
             if attempt == len(waits):

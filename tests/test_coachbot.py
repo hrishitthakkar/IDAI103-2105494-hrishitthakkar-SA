@@ -10,7 +10,7 @@ from google.genai import errors
 
 from coachbot import lab
 from coachbot.data import CLEARED, NO_INJURY, SPORTS, UNCHECKED, VOICES
-from coachbot.engine import BoardReply, CoachError, FoodReply, Move, ask_coach, uses_temperature
+from coachbot.engine import BoardReply, CoachError, FoodReply, Move, SetupError, ask_coach, uses_temperature
 from coachbot.pitch import board_svg, field_svg
 from coachbot.prompts import FEATURES, PROMPT_V1, build_prompt
 from coachbot.safety import find_red_flags, food_warnings, load_summary, readiness, stop_reason
@@ -164,3 +164,10 @@ def test_readme_shows_the_same_prompts_as_the_code():
     for feature in FEATURES.values():
         assert feature["prompt"] in readme
     assert re.search(re.escape(lab.START), readme)
+
+
+def test_lab_stops_at_once_when_the_key_is_wrong():
+    client = FakeClient(*[api_error(403)] * 40)
+    with pytest.raises(SetupError):
+        lab.run_all(client, "gemini-3.1-flash-lite", pause=0, waits=())
+    assert len(client.calls) == 1

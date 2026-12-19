@@ -192,7 +192,7 @@ These run in normal Python code, so they work even if the AI gets something wron
 
 The human check is in `evidence/human_review.md`.
 
-The safety rules, error handling and prompt building also have 23 offline tests. Run them with `python -m pytest`.
+The safety rules, error handling and prompt building also have 24 offline tests. Run them with `python -m pytest`.
 
 The Test lab page can also compare two temperatures side by side on the same player.
 
@@ -219,7 +219,18 @@ Taken from the live app.
 ![Test lab results](docs/6-test-lab.png)
 -->
 
-## 9. Run it yourself
+## 9. From idea to live app
+
+| Step in the brief | What was done | Where to see it |
+|---|---|---|
+| 1. Problem and research | Chose CoachBot, listed what young players need, and turned eight sources into design choices | Sections 1 and 2 |
+| 2. Connect Gemini | Key kept in Streamlit secrets, settings chosen for each feature, retries when Gemini is busy | `coachbot/engine.py` |
+| 3. Prompts | Simple first versions, then final prompts with a role, a profile, safety rules and a fixed answer format | Section 5, `coachbot/prompts.py` |
+| 4. Output | Answers arrive as data, so the app can build tables, a food chart and a tactics drawing | `app.py` |
+| 5. Test and improve | 16 player cases, old prompts against new ones, and several temperature and top_p values | Section 7, `coachbot/lab.py` |
+| 6. Deploy | Code on GitHub, app on Streamlit Community Cloud, checked at laptop and phone sizes | Live app link, section 8 |
+
+## 10. Run it yourself
 
 ```bash
 pip install -r requirements.txt
@@ -239,7 +250,7 @@ To deploy: push to GitHub, open share.streamlit.io, choose this repository with 
 | `coachbot/lab.py`, `run_tests.py` | Real Gemini tests and evidence |
 | `tests/` | Offline tests |
 
-## 10. Limits
+## 11. Limits
 
 - CoachBot can be wrong, and it is not a doctor or dietitian.
 - The tactics drawings are rough sketches. A coach should check them.
@@ -254,8 +265,8 @@ To deploy: push to GitHub, open share.streamlit.io, choose this repository with 
 3. Dennis R. J. et al. (2005). Is bowling workload a risk factor for injury to Australian junior cricket fast bowlers? *British Journal of Sports Medicine*, 39(11), 843-846. https://pubmed.ncbi.nlm.nih.gov/16244195/
 4. Everett S. (2025). Optimizing Performance Nutrition for Adolescent Athletes. *Nutrients*, 17(17), 2792. https://www.mdpi.com/2072-6643/17/17/2792
 5. Düking P. et al. (2024). ChatGPT Generated Training Plans for Runners are not Rated Optimal by Coaching Experts, but Increase in Quality with Additional Input Information. *Journal of Sports Science and Medicine*, 23, 56-72. https://oro.open.ac.uk/102785
-6. A professional assessment of training plans for muscle hypertrophy and maximal strength developed by generative artificial intelligence (2025). https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12492345/
+6. Havers T., Jelonnek C., Masur L. et al. (2025). A professional assessment of training plans for muscle hypertrophy and maximal strength developed by generative artificial intelligence. *Biology of Sport*, 42(4), 353-366. https://pmc.ncbi.nlm.nih.gov/articles/PMC12492345/
 7. Google. Gemini API documentation: prompting strategies, models and terms. https://ai.google.dev/gemini-api/docs
 8. Milewski M. D. et al. (2014). Chronic lack of sleep is associated with increased sports injuries in adolescent athletes. *Journal of Pediatric Orthopaedics*, 34(2), 129-133. https://pubmed.ncbi.nlm.nih.gov/25028798/
 
-**AI assistance:** Claude (Anthropic) helped write the code and documentation for this project.
+**AI assistance:** Claude (Anthropic) wrote most of the code and documentation for this project.
