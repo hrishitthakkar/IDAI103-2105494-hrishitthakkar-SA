@@ -2,7 +2,7 @@
 
 A virtual coach for young athletes who do not have one. The player picks a sport and position, adds any injury, diet and goal, and gets a plan made for them by Google's Gemini model.
 
-**Live app:** ADD YOUR STREAMLIT LINK HERE
+**Live app:** https://coachbot-ai-idai103.streamlit.app
 
 | | |
 |---|---|
@@ -198,14 +198,25 @@ The Test lab page can also compare two temperatures side by side on the same pla
 
 ## 8. Screenshots
 
-<!-- Put your screenshots in docs/ with these names, then delete this line and the one at the end.
+Taken from the live app.
+
+**Player profile**
+
+![Player profile with the field drawing](docs/2-profile.jpg)
+
+**Unsafe request blocked before it reaches Gemini**
+
+![A player who fainted is told to stop and get help](docs/5-blocked.jpg)
+
+**On a phone**
+
+<img src="docs/7-phone.jpg" alt="CoachBot on a phone" width="320">
+
+<!-- Still to add, once Gemini is connected:
 ![Gemini API key page, key hidden](docs/1-api-key.png)
-![Player profile](docs/2-profile.png)
 ![A finished plan](docs/3-plan.png)
 ![The AI's tactics drawing](docs/4-tactics.png)
-![Unsafe request blocked](docs/5-blocked.png)
 ![Test lab results](docs/6-test-lab.png)
-![CoachBot on a phone](docs/7-phone.png)
 -->
 
 ## 9. Run it yourself
