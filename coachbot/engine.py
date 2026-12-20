@@ -10,7 +10,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, ValidationError
 
-from .prompts import FEATURES, SYSTEM_PROMPT, build_prompt, draws_board
+from .prompts import FEATURES, PROMPT_VERSION, SYSTEM_PROMPT, build_prompt, draws_board
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 TOP_P = 0.95
@@ -154,7 +154,7 @@ def _explain(error: errors.APIError) -> str:
 
 
 def ask_coach(client: genai.Client, feature_id: str, profile: dict, inputs: dict, *,
-              model: str = DEFAULT_MODEL, version: str = "v2", temperature: float | None = None,
+              model: str = DEFAULT_MODEL, version: str = PROMPT_VERSION, temperature: float | None = None,
               top_p: float = TOP_P, waits: tuple = WAITS,
               previous: CoachReply | None = None, change: str = "") -> Result:
     prompt = build_prompt(feature_id, profile, inputs, version,

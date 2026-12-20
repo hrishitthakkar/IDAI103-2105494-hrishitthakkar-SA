@@ -13,7 +13,7 @@ from coachbot.data import CLEARED, NO_INJURY, SPORTS, UNCHECKED, VOICES
 from coachbot.engine import BoardReply, CoachError, FoodReply, Move, SetupError, ask_coach, uses_temperature
 from coachbot.pitch import board_svg, field_svg
 from coachbot.prompts import FEATURES, PROMPT_V1, build_prompt
-from coachbot.safety import find_red_flags, food_warnings, load_summary, readiness, stop_reason
+from coachbot.safety import find_red_flags, food_warnings, injury_warnings, load_summary, readiness, stop_reason
 
 P = lab.BASE
 GOOD = json.dumps(dict(headline="h", sections=[dict(title="t", points=["p"])],
@@ -41,7 +41,7 @@ def api_error(code):
 def test_ten_features_and_every_prompt_fills_in():
     assert len(FEATURES) == 10 and FEATURES.keys() == PROMPT_V1.keys()
     for f in FEATURES:
-        for version in ("v1", "v2"):
+        for version in ("v1", "v3"):
             assert "{" not in build_prompt(f, P, {}, version)
 
 
@@ -171,3 +171,22 @@ def test_lab_stops_at_once_when_the_key_is_wrong():
     with pytest.raises(SetupError):
         lab.run_all(client, "gemini-3.1-flash-lite", pause=0, waits=())
     assert len(client.calls) == 1
+
+
+def test_injury_check_catches_what_round_one_missed():
+    knee = {**P, "injury": "knee strain", "injury_status": CLEARED}
+    assert injury_warnings(knee, "Seated leg extensions")
+    assert not injury_warnings(knee, "Upper body mobility without jumping")
+    assert injury_warnings({**knee, "injury": "sore shoulder"}, "Core planks on knees")
+    assert "leg extension" in build_prompt("comeback", knee, {})
+
+
+def test_no_onion_is_not_a_food_clash():
+    jain = {**P, "diet": "Jain"}
+    assert not food_warnings(jain, "Paneer paratha (no onion/garlic)")
+    assert food_warnings(jain, "Paneer paratha with onion")
+
+
+def test_extreme_heat_moves_the_session():
+    assert "too hot to train outside" in build_prompt("heat", P, {"degrees": 43})
+    assert "too hot" not in build_prompt("heat", P, {"degrees": 25})

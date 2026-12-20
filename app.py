@@ -16,7 +16,7 @@ from coachbot.data import (CLEARED, DAYS, DIETS, ENERGY, GOALS, INJURY_STATUS, I
 from coachbot.engine import DEFAULT_MODEL, TOP_P, CoachError, ask_coach, uses_temperature
 from coachbot.pitch import board_svg, field_svg
 from coachbot.prompts import FEATURES, PROMPT_V1, SYSTEM_PROMPT
-from coachbot.safety import food_warnings, load_summary, readiness, stop_reason
+from coachbot.safety import food_warnings, injury_warnings, load_summary, readiness, stop_reason
 
 ROOT = Path(__file__).parent
 PLANS_PER_VISIT = 25
@@ -239,7 +239,8 @@ def make_plan(feature_id: str, profile: dict, inputs: dict, old: dict | None = N
     plan = dict(id=state.asked, feature=feature_id, name=FEATURES[feature_id]["name"], reply=result.reply,
                 info=result.info, prompt=result.prompt, profile=profile, inputs=inputs, change=change,
                 who=f"{profile['position']}, {profile['sport']}", log=entry,
-                warnings=food_warnings(profile, result.reply.advice_text()))
+                warnings=food_warnings(profile, result.reply.advice_text())
+                + injury_warnings(profile, "\n".join(r.what for r in result.reply.plan)))
     state.plans.insert(0, plan)
     state.current = plan
 

@@ -14,6 +14,43 @@ RED_FLAGS = {
     "not being able to put weight on it": r"(can'?t|cannot|unable to) (walk|stand|bear|put weight)",
 }
 
+# Moves that work or load an injured area. A physio should decide when these come back.
+RISKY_MOVES = {
+    "knee": ["leg extension", "squat", "lunge", "jump", "hop", "step-up", "wall sit", "sprint", "running"],
+    "ankle": ["jump", "hop", "skipping", "calf raise", "ankle circle", "ankle mobility", "single-leg balance",
+              "sprint", "running", "jogging"],
+    "shoulder": ["plank", "push-up", "pull-up", "overhead", "throw", "shadow bowling", "arm circle", "shoulder press"],
+    "back": ["sit-up", "crunch", "deadlift", "twist", "superman", "toe touch", "bowling"],
+    "hamstring": ["sprint", "hamstring stretch", "hamstring curl", "lunge", "jump", "high knees", "deadlift"],
+    "groin": ["side lunge", "lateral lunge", "sprint", "jump", "adductor"],
+    "wrist": ["plank", "push-up", "bowling", "throw", "dribbling"],
+    "elbow": ["plank", "push-up", "throw", "bowling"],
+}
+
+
+def risky_moves(injury: str) -> dict:
+    """Body parts named in the injury, with the moves to keep out of the plan."""
+    return {part: moves for part, moves in RISKY_MOVES.items() if re.search(rf"\b{part}", injury or "", re.I)}
+
+
+def _without_negatives(text: str) -> str:
+    """Drop phrases such as 'no onion/garlic' or 'without jumping', which are not instructions to do it."""
+    return re.sub(r"\b(no|without|avoid|avoiding|skip|not|instead of)\s+[\w-]+((/|, | or | and )[\w-]+)?", " ", text, flags=re.I)
+
+
+def injury_warnings(profile: dict, plan_text: str) -> list[str]:
+    """Flag exercises in the plan that load the injured area."""
+    if profile["injury_status"] not in (CLEARED, UNCHECKED):
+        return []
+    text = _without_negatives(plan_text).lower().replace("step up", "step-up").replace("push up", "push-up")
+    warnings = []
+    for part, moves in risky_moves(profile["injury"]).items():
+        found = [m for m in moves if re.search(rf"\b{re.escape(m)}", text)]
+        if found:
+            warnings.append(f"Leave out {', '.join(found)} until your physio agrees, because of your {part}.")
+    return warnings
+
+
 MEAT = r"chicken|mutton|beef|pork|lamb|turkey|bacon|fish|tuna|salmon|prawns?|shrimp"
 EGG = r"eggs?|omelettes?"
 DAIRY = r"milk|curd|yogh?urt|paneer|cheese|ghee|butter|buttermilk|chaas|lassi|whey|honey"
@@ -60,7 +97,7 @@ def stop_reason(profile: dict, feature_id: str, extra_text: str = "") -> str | N
 def food_warnings(profile: dict, text: str) -> list[str]:
     """Flag foods in the answer that clash with the player's diet or allergies."""
     warnings = []
-    cleaned = re.sub(PLANT_VERSIONS, " ", text, flags=re.I)
+    cleaned = re.sub(PLANT_VERSIONS, " ", _without_negatives(text), flags=re.I)
     pattern = NOT_ALLOWED[profile["diet"]]
     if pattern:
         found = sorted({m.lower() for m in re.findall(rf"\b(?:{pattern})\b", cleaned, re.I)})
