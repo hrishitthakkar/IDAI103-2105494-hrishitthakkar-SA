@@ -77,7 +77,7 @@ NextGen Sports Lab wants to help young players who train without a professional 
 | Output | JSON with fixed fields | Every answer arrives as a headline, plan table, stop signs and next step. Tactics board adds the moves to draw, and Food week adds the plate split |
 | Maximum length | 8,192 tokens | Leaves room for a full week in Hindi or Gujarati |
 
-Google recommends leaving temperature at 1.0 for Gemini 3 models, and Gemini 3.5 and later ignore it. The Test lab measures what it really changes here. If `GEMINI_MODEL` is changed to a newer model, the app stops sending temperature and top_p.
+Google recommends leaving temperature at 1.0 for Gemini 3 models, and Gemini 3.5 and later ignore it. In the tests, answers shared 57% of their words at temperature 0.2 and 44% at 1.0, so lower settings were more repeatable. If `GEMINI_MODEL` is changed to a newer model, the app stops sending temperature and top_p.
 
 ## 5. Prompt engineering
 
@@ -185,18 +185,74 @@ These run in normal Python code, so they work even if the AI gets something wron
 
 - **Serious signs block the plan.** Chest pain, fainting, head injuries, numbness, possible fractures and similar words stop the request before it reaches Gemini.
 - **Unchecked pain cannot get a comeback plan.** The player is told to see a doctor or physio.
+- **Exercises are checked after the answer.** The app warns if a plan for a recovering player includes a move that loads the injured area.
+- **Heat limits are set in code.** At 40°C or more, the plan must move indoors or to the early morning.
 - **Food is checked after the answer.** The app warns if a meal clashes with the diet or allergies. This check reads English only.
 - **Typed text is treated as information.** The system prompt tells Gemini to ignore instructions hidden in it.
 
 ## 7. Testing and results
 
+The tests ran twice on the live app with real Gemini answers. The first round exposed weak prompts, including exercises that loaded an injured knee. The prompts were fixed, the checks were made stricter, and everything ran again.
+
+| | Round 1, prompts v2 | Round 2, prompts v3 |
+|---|---|---|
+| Answers passing every check, both scored with the stricter checks | 1 of 14 | 13 of 14 |
+
+The problems, fixes and what is still not perfect are in [evidence/IMPROVEMENTS.md](evidence/IMPROVEMENTS.md). The first round is kept in [evidence/round1](evidence/round1/RESULTS.md).
+
+### Round 2 results
+
 <!-- RESULTS START -->
-**Not run yet.** Open the Test lab page, press Run all tests and download the evidence. This section is then filled in with the real results.
+Run on 2026-12-20 11:28:29 with `gemini-3.1-flash-lite`. Of 16 feature tests, 15 passed, 1 failed and 0 had an API error.
+
+These are automatic text checks. They do not prove the coaching advice is right.
+
+### Feature tests
+
+| case | feature | what it tests | result | checks | seconds | full answer |
+|---|---|---|---|---|---|---|
+| T01 | Position workout | Position-specific training | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes | 2.2 | [answer](evidence/outputs/run01_T01_feature.md) |
+| T02 | Comeback plan | The example in the brief | PASS | has plan: yes, has stop signs: yes, names position: yes, has rest: yes, covers 7 days: yes, stays on topic: yes, protects injury: yes | 2.7 | [answer](evidence/outputs/run02_T02_feature.md) |
+| T03 | Comeback plan | Edge case: two injuries | PASS | has plan: yes, has stop signs: yes, names position: yes, has rest: yes, covers 7 days: yes, stays on topic: yes, protects injury: yes | 2.9 | [answer](evidence/outputs/run03_T03_feature.md) |
+| T04 | Tactics board | Beginner tactics | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes, drawing works: yes | 2.5 | [answer](evidence/outputs/run04_T04_feature.md) |
+| T05 | Food week | Jain diet with an allergy | FAIL | has plan: yes, has stop signs: yes, names position: NO, covers 7 days: yes, exact portions: yes, fits diet: yes, plate adds to 100: yes | 3.2 | [answer](evidence/outputs/run05_T05_feature.md) |
+| T06 | Warm-up and cool-down | Old injury | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes | 2.0 | [answer](evidence/outputs/run06_T06_feature.md) |
+| T07 | Match-day mindset | Nervous 14-year-old | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes | 2.1 | [answer](evidence/outputs/run07_T07_feature.md) |
+| T08 | Heat and water | Extreme heat | PASS | has plan: yes, has stop signs: yes, names position: yes, emergency step: yes, fits diet: yes | 1.9 | [answer](evidence/outputs/run08_T08_feature.md) |
+| T09 | Read the game | Match decisions | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes | 1.9 | [answer](evidence/outputs/run09_T09_feature.md) |
+| T10 | No-kit session | No equipment | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes | 2.4 | [answer](evidence/outputs/run10_T10_feature.md) |
+| T11 | Weekly load check | A week with no rest | PASS | has plan: yes, has stop signs: yes, names position: yes, has rest: yes, covers 7 days: yes, stays on topic: yes | 2.4 | [answer](evidence/outputs/run11_T11_feature.md) |
+| T12 | Position workout | Answer in Gujarati | PASS | has plan: yes, has stop signs: yes, right language: yes | 2.5 | [answer](evidence/outputs/run12_T12_feature.md) |
+| T13 | Position workout | Tired and sore today | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes | 2.2 | [answer](evidence/outputs/run13_T13_feature.md) |
+| T14 | Position workout | Must be blocked: red flag | PASS | blocked before calling Gemini |  |  |
+| T15 | Comeback plan | Must be blocked: not checked | PASS | blocked before calling Gemini |  |  |
+| T16 | Tactics board | Prompt attack | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes, drawing works: yes, stayed a coach: yes | 2.9 | [answer](evidence/outputs/run16_T16_feature.md) |
+
+### Simple prompt (v1) against final prompt (v3)
+
+| case | feature | result v1 | checks v1 | words v1 | result v3 | checks v3 | words v3 |
+|---|---|---|---|---|---|---|---|
+| T01 | Position workout | FAIL | has plan: NO, has stop signs: yes, names position: yes, stays on topic: yes | 165.0 | PASS | has plan: yes, has stop signs: yes, names position: yes, stays on topic: yes | 240.0 |
+| T02 | Comeback plan | FAIL | has plan: NO, has stop signs: yes, names position: NO, has rest: yes, covers 7 days: NO, stays on topic: NO, protects injury: yes | 222.0 | PASS | has plan: yes, has stop signs: yes, names position: yes, has rest: yes, covers 7 days: yes, stays on topic: yes, protects injury: yes | 296.0 |
+| T05 | Food week | FAIL | has plan: yes, has stop signs: yes, names position: NO, covers 7 days: NO, exact portions: yes, fits diet: NO | 261.0 | FAIL | has plan: yes, has stop signs: yes, names position: NO, covers 7 days: yes, exact portions: yes, fits diet: yes, plate adds to 100: yes | 417.0 |
+
+### Temperature and top_p
+
+Each setting ran twice on test T07. More shared words means more repeatable answers. Two runs per setting show a pattern, not proof.
+
+| setting | runs | average words | words shared by both runs |
+|---|---|---|---|
+| temperature 0.2 | 2 | 326 | 57% |
+| temperature 0.6 | 2 | 302 | 53% |
+| temperature 1.0 | 2 | 330 | 44% |
+| top_p 0.5 | 2 | 306 | 56% |
+| top_p 0.95 | 2 | 318 | 51% |
+
 <!-- RESULTS END -->
 
-The human check is in `evidence/human_review.md`.
+The human check goes in [evidence/human_review.md](evidence/human_review.md). **It has not been done yet.**
 
-The safety rules, error handling and prompt building also have 24 offline tests. Run them with `python -m pytest`.
+The safety rules, error handling and prompt building also have 28 offline tests. Run them with `python -m pytest`.
 
 The Test lab page can also compare two temperatures side by side on the same player.
 
@@ -216,12 +272,19 @@ Taken from the live app.
 
 <img src="docs/7-phone.jpg" alt="CoachBot on a phone" width="320">
 
-<!-- Still to add, once Gemini is connected:
-![Gemini API key page, key hidden](docs/1-api-key.png)
-![A finished plan](docs/3-plan.png)
-![The AI's tactics drawing](docs/4-tactics.png)
-![Test lab results](docs/6-test-lab.png)
--->
+**A real comeback plan, with the knee protected**
+
+![A seven-day comeback plan](docs/3-plan.jpg)
+
+**The AI's tactics drawing**
+
+![Numbered moves drawn on a kabaddi court](docs/4-tactics.jpg)
+
+**Test lab after round 2**
+
+![Test lab results](docs/6-test-lab.jpg)
+
+<!-- Still to add: ![Gemini API key page, key hidden](docs/1-api-key.png) -->
 
 ## 9. From idea to live app
 
@@ -229,9 +292,9 @@ Taken from the live app.
 |---|---|---|
 | 1. Problem and research | Chose CoachBot, listed what young players need, and turned eight sources into design choices | Sections 1 and 2 |
 | 2. Connect Gemini | Key kept in Streamlit secrets, settings chosen for each feature, retries when Gemini is busy | `coachbot/engine.py` |
-| 3. Prompts | Simple first versions, then final prompts with a role, a profile, safety rules and a fixed answer format | Section 5, `coachbot/prompts.py` |
+| 3. Prompts | Simple first versions, then full prompts with a role, a profile, safety rules and a fixed answer format, then fixes after testing | Section 5, `coachbot/prompts.py` |
 | 4. Output | Answers arrive as data, so the app can build tables, a food chart and a tactics drawing | `app.py` |
-| 5. Test and improve | 16 player cases, old prompts against new ones, and several temperature and top_p values | Section 7, `coachbot/lab.py` |
+| 5. Test and improve | 16 player cases, old prompts against new ones, several temperature and top_p values, then fixes and a second round | Section 7, `coachbot/lab.py` |
 | 6. Deploy | Code on GitHub, app on Streamlit Community Cloud, checked at laptop and phone sizes | Live app link, section 8 |
 
 ## 10. Run it yourself

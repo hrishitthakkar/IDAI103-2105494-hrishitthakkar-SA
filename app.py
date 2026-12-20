@@ -20,6 +20,7 @@ from coachbot.safety import food_warnings, injury_warnings, load_summary, readin
 
 ROOT = Path(__file__).parent
 PLANS_PER_VISIT = 25
+REPO = "https://github.com/hrishitthakkar/IDAI103-2105494-hrishitthakkar-SA"
 FOOD_GOALS = ["Eat enough for training and growth", "Build strength", "Recover well from injury",
               "Have energy on match day"]
 QUICK_CHANGES = ["Make it easier", "Make it harder", "Make it shorter", "Use no equipment", "Explain it more simply"]
@@ -394,8 +395,8 @@ def about_page():
                 st.write(f"Temperature: {feature['temperature']}")
     settings.markdown(section["Model and settings"])
     with testing:
-        # Links into the evidence folder only work on GitHub, so the answers open below instead.
-        st.markdown(re.sub(r"\[answer\]\(evidence/outputs/(.*?)\)", r"\1", section["Testing and results"]))
+        # The evidence folder lives on GitHub, so point its links there.
+        st.markdown(section["Testing and results"].replace("](evidence/", f"]({REPO}/blob/main/evidence/"))
         answers = sorted((ROOT / "evidence" / "outputs").glob("*.md"))
         if answers:
             chosen = st.selectbox("Read a full answer from the tests", answers, format_func=lambda f: f.stem)

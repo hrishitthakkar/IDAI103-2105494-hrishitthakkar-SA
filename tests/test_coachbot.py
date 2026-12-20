@@ -190,3 +190,10 @@ def test_no_onion_is_not_a_food_clash():
 def test_extreme_heat_moves_the_session():
     assert "too hot to train outside" in build_prompt("heat", P, {"degrees": 43})
     assert "too hot" not in build_prompt("heat", P, {"degrees": 25})
+
+
+def test_markers_at_the_same_point_do_not_hide_each_other():
+    move = dict(label="x", x1=88, y1=84, x2=88, y2=84)
+    svg = board_svg("Kabaddi", [Move(who=w, **move) for w in ("you", "opponent", "you")])
+    spots = re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="16"', svg)
+    assert len(set(spots)) == 3

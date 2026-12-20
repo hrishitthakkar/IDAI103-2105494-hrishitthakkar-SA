@@ -85,6 +85,16 @@ FIELDS = {
 MOVE_COLOURS = {"you": "#FFC72C", "teammate": "#FFFFFF", "opponent": "#14213D", "ball": "#FFFFFF"}
 
 
+def _free_spot(x: float, y: float, taken: list) -> tuple:
+    """Move a marker just far enough that its number is not hidden behind another one."""
+    for dx, dy in [(0, 0), (-36, 0), (36, 0), (0, -36), (0, 36), (-36, -36), (36, -36), (-36, 36), (36, 36), (-72, 0), (72, 0)]:
+        spot = (x + dx, y + dy)
+        inside = 18 <= spot[0] <= W - 18 and 18 <= spot[1] <= H - 18
+        if inside and all((spot[0] - a) ** 2 + (spot[1] - b) ** 2 >= 34 ** 2 for a, b in taken):
+            return spot
+    return x, y
+
+
 def board_svg(sport: str, moves: list) -> str:
     """Draws the AI's movement arrows on the field. Points outside the field are pulled back in."""
     colour, draw = FIELDS[sport]
@@ -92,11 +102,13 @@ def board_svg(sport: str, moves: list) -> str:
         f'<marker id="{k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" '
         f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{c}"/></marker>'
         for k, c in MOVE_COLOURS.items())
-    shapes, marks = [], []
+    shapes, marks, taken = [], [], []
     for n, m in enumerate(moves, 1):
         x1, x2 = (min(max(v, 4), 96) * W / 100 for v in (m.x1, m.x2))
         y1, y2 = (min(max(v, 6), 94) * H / 100 for v in (m.y1, m.y2))
         c = MOVE_COLOURS[m.who]
+        x1, y1 = _free_spot(x1, y1, taken)
+        taken.append((x1, y1))
         if abs(x1 - x2) + abs(y1 - y2) > 12:
             dash = ' stroke-dasharray="4 8" stroke-linecap="round"' if m.who == "ball" else ""
             shapes.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{c}" stroke-width="5"'
