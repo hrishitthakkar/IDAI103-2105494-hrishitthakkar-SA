@@ -258,7 +258,7 @@ The Test lab page can also compare two temperatures side by side on the same pla
 
 ## 8. Screenshots
 
-Taken from the live app.
+Taken from the live app, plus the Google AI Studio page where the key was made.
 
 **Player profile**
 
@@ -284,7 +284,9 @@ Taken from the live app.
 
 ![Test lab results](docs/6-test-lab.jpg)
 
-<!-- Still to add: ![Gemini API key page, key hidden](docs/1-api-key.png) -->
+**Gemini API key created in Google AI Studio, with the key and project ID covered**
+
+![Gemini API key page with the key covered](docs/1-api-key.png)
 
 ## 9. From idea to live app
 
