@@ -79,6 +79,32 @@ NextGen Sports Lab wants to help young players who train without a professional 
 
 Google recommends leaving temperature at 1.0 for Gemini 3 models, and Gemini 3.5 and later ignore it. In the tests, answers shared 57% of their words at temperature 0.2 and 44% at 1.0, so lower settings were more repeatable. If `GEMINI_MODEL` is changed to a newer model, the app stops sending temperature and top_p.
 
+### Gemini API key
+
+![Gemini API key page in Google AI Studio, with the key and project ID covered](docs/1-api-key.png)
+
+**How the key was made**
+
+1. Signed in to [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Pressed **Create API key** and named it `CoachBot`. It sits in Google's default Gemini project on the free tier, with no billing set up.
+3. Copied the key straight into Streamlit, never into the code.
+
+**How the app uses it**
+
+| Step | Where |
+|---|---|
+| The key lives only in Streamlit Cloud's encrypted **Secrets** box | App settings > Secrets |
+| The app reads it at start-up with `st.secrets["GEMINI_API_KEY"]` | `app.py` |
+| It is passed to the Gemini client, which sends it with each request | `coachbot/engine.py` |
+| If it is missing, still the example text or rejected, the app says exactly what to fix | `app.py`, `coachbot/engine.py` |
+
+**How it is kept safe**
+
+- The real key is not in this repository or its history. Only [`.streamlit/secrets.toml.example`](.streamlit/secrets.toml.example) is here, with `paste-your-key-here` in its place.
+- `.streamlit/secrets.toml` is listed in [`.gitignore`](.gitignore), so a local copy can't be uploaded by mistake.
+- The free tier means the key cannot run up a bill. Each visitor is limited to 25 plans, and the Test lab can be switched off with `SHOW_TEST_LAB = false`.
+- If a key is ever shown somewhere public, it is deleted in AI Studio and replaced with a new one.
+
 ## 5. Prompt engineering
 
 Each request has five parts: a **system prompt** with the coach's role and safety rules, the **task** for that feature, the **player's profile**, **how they feel today**, and the **answer format**. Changing a plan adds the old plan and the request.
@@ -284,9 +310,7 @@ Taken from the live app, plus the Google AI Studio page where the key was made.
 
 ![Test lab results](docs/6-test-lab.jpg)
 
-**Gemini API key created in Google AI Studio, with the key and project ID covered**
-
-![Gemini API key page with the key covered](docs/1-api-key.png)
+**Gemini API key page:** see [Gemini API key](#gemini-api-key) in section 4.
 
 ## 9. From idea to live app
 
